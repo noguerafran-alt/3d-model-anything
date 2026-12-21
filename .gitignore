@@ -15,3 +15,5 @@ data/scans/
 apps/house-capture/release/screenshots/
 
 HouseCapture.xcodeproj/
+Escaner3D.xcodeproj/
+apps/object-capture/Escaner3D/Info.plist
