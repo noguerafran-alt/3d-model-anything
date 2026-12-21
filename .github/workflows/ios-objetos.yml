@@ -1,7 +1,9 @@
 name: Escaner 3D de objetos (ipa sin firmar)
-# Solo manual. Prueba la malla, dice si el runner puede reconstruir y arma el .ipa.
+# Prueba la malla, dice si el runner puede reconstruir y arma el .ipa. A mano o en cada PR que toque la app.
 on:
   workflow_dispatch:
+  pull_request:
+    paths: [apps/object-capture/**, .github/workflows/ios-objetos.yml]
 
 permissions:
   contents: read
