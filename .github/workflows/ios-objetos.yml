@@ -1,0 +1,65 @@
+name: Escaner 3D de objetos (ipa sin firmar)
+# Prueba la malla, dice si el runner puede reconstruir y arma el .ipa. A mano o en cada PR que toque la app.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: [apps/object-capture/**, .github/workflows/ios-objetos.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # Dos equipos: las Mac arm64 a veces no tienen lugar. Sirve el que termine primero.
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps/object-capture
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pruebas de la malla
+        run: |
+          swiftc Escaner3D/Malla.swift pruebas/main.swift -o "$RUNNER_TEMP/prueba"
+          "$RUNNER_TEMP/prueba"
+
+      - name: Reconstructor de Mac
+        run: |
+          swiftc -O -parse-as-library mac/reconstruir.swift -o "$RUNNER_TEMP/reconstruir"
+          "$RUNNER_TEMP/reconstruir"
+
+      - name: Compilar sin firma
+        run: |
+          set -o pipefail
+          brew install xcodegen
+          xcodegen generate
+          xcodebuild -project Escaner3D.xcodeproj -scheme Escaner3D \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO \
+            build 2>&1 | tee build.log | tail -n 80
+
+      - name: Armar el ipa
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/Escaner3D.app Payload/
+          zip -qry Escaner3D-unsigned.ipa Payload
+          ls -lh Escaner3D-unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Escaner3D-unsigned-ipa-${{ matrix.mac }}
+          path: apps/object-capture/Escaner3D-unsigned.ipa
+          retention-days: 7
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: build-log-${{ matrix.mac }}
+          path: apps/object-capture/build.log
+          retention-days: 3
+          if-no-files-found: ignore
