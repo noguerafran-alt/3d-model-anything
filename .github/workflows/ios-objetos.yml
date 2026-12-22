@@ -10,7 +10,12 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-26
+    # Dos equipos: las Mac arm64 a veces no tienen lugar. Sirve el que termine primero.
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 30
     defaults:
       run:
@@ -47,14 +52,14 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Escaner3D-unsigned-ipa
+          name: Escaner3D-unsigned-ipa-${{ matrix.mac }}
           path: apps/object-capture/Escaner3D-unsigned.ipa
           retention-days: 7
 
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: build-log
+          name: build-log-${{ matrix.mac }}
           path: apps/object-capture/build.log
           retention-days: 3
           if-no-files-found: ignore
